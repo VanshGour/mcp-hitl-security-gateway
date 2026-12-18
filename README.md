@@ -1,5 +1,7 @@
 # MCP Server with Human-in-the-Loop (HITL) Security Gateway
 
+[![CI](https://github.com/VanshGour/mcp-hitl-security-gateway/actions/workflows/ci.yml/badge.svg)](https://github.com/VanshGour/mcp-hitl-security-gateway/actions/workflows/ci.yml)
+
 A production-grade **Model Context Protocol (MCP) Server & Security Control Plane** that intercepts AI agent tool calls, enforces declarative and AST/regex risk policies, gates sensitive actions behind **authenticated, cryptographically signed Human-in-the-Loop (HITL) approvals**, and records every action in a **tamper-evident SHA-256 hash-chained audit log**.
 
 ## Screenshots
