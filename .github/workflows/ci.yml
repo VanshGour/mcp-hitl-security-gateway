@@ -30,7 +30,7 @@ jobs:
           pip install -r requirements.txt
 
       - name: Run pytest security & HITL tests
-        run: pytest -v
+        run: python -m pytest -v
 
   frontend-build:
     name: Frontend (TypeScript + Vite)
