@@ -56,3 +56,13 @@ Use the config in `backend/mcp_config.example.json` (`python -m app.mcp_server`)
 cd backend
 .\.venv\Scripts\python.exe -m pytest -v
 ```
+
+## Measured Benchmarks
+Reproducible via `cd backend && python -m benchmarks.run_benchmarks`:
+
+| Benchmark | Result |
+| :--- | :--- |
+| Policy Evaluation + Canonical SHA-256 Hash (`n=500`) | **0.518 ms** mean / **1.099 ms** p95 |
+| HMAC-SHA256 Approval Token Sign + Verify (`n=500`) | **0.010 ms** mean / **0.011 ms** p95 |
+| Adversarial Guardrail Suite (Path traversal, Shell injection, Unauth `401`, TOCTOU tamper, Expired token, Critical DDL) | **12 / 12 (100.0%)** blocked/enforced |
+| SHA-256 Audit Chain Integrity Verification (`209` entries) | **3.62 ms** (`valid=True`) |
