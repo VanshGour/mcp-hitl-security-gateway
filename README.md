@@ -2,6 +2,14 @@
 
 A production-grade **Model Context Protocol (MCP) Server & Security Control Plane** that intercepts AI agent tool calls, enforces declarative and AST/regex risk policies, gates sensitive actions behind **authenticated, cryptographically signed Human-in-the-Loop (HITL) approvals**, and records every action in a **tamper-evident SHA-256 hash-chained audit log**.
 
+## Screenshots
+
+### Real-Time Approval Queue & 6-Step HITL Pipeline
+![MCP HITL Approval Queue](docs/screenshots/approval-queue.png)
+
+### Tamper-Evident SHA-256 Hash-Chained Audit Log
+![SHA-256 Audit Log Verification](docs/screenshots/audit-log.png)
+
 ## Architecture
 
 ```mermaid
