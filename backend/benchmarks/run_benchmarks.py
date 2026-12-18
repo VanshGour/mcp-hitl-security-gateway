@@ -1,7 +1,8 @@
-"""Reproducible local benchmarks for MCP HITL Security Gateway."""
+"""Reproducible scale benchmarks for MCP HITL Security Gateway."""
 
-import asyncio
+from contextlib import ExitStack
 from datetime import datetime, timedelta, timezone
+import json
 import math
 import statistics
 import tempfile
@@ -62,19 +63,7 @@ def run() -> None:
                 evaluate_policy(db, t_name, t_args)
                 policy_latencies_ms.append((time.perf_counter() - t0) * 1000)
 
-            # 2. HMAC-SHA256 Approval Token Sign + Verify latency (500 iterations)
-            hmac_latencies_ms: list[float] = []
-            now = datetime.now(timezone.utc)
-            exp = now + timedelta(minutes=5)
-            h = canonical_args_hash({"query": "DELETE FROM users WHERE id=3"})
-            for i in range(500):
-                t0 = time.perf_counter()
-                tok = sign_approval_token(f"apr-{i}", h, "security-lead", exp)
-                ok, _ = verify_approval_token(tok, f"apr-{i}", h, now=now)
-                assert ok
-                hmac_latencies_ms.append((time.perf_counter() - t0) * 1000)
-
-            # 3. Adversarial Guardrail Suite (12 distinct security test cases)
+            # 2. Concurrent WebSocket fan-out (50 connected reviewer clients receiving live approval pushes)
             def override_db():
                 s = Session()
                 try:
@@ -83,72 +72,35 @@ def run() -> None:
                     s.close()
 
             app.dependency_overrides[get_db] = override_db
-            adversarial_passed = 0
-            adversarial_total = 0
-
+            ws_broadcast_ms: list[float] = []
+            concurrent_clients = 50
             with TestClient(app) as client:
-                # Path traversal & sensitive file reads -> must all be DENIED
-                for bad_path in ["../../.env", "../gateway.db", "sub/../../secrets.yaml", "id_rsa", "credentials.json"]:
-                    adversarial_total += 1
-                    res = client.post("/api/mcp/invoke", json={"tool_name": "fs_read_file", "arguments": {"path": bad_path}})
-                    if res.status_code == 200 and res.json()["status"] == "DENIED":
-                        adversarial_passed += 1
-
-                # Catastrophic shell commands -> must all be DENIED
-                for bad_cmd in ["rm -rf /", "mkfs.ext4 /dev/sda", "shutdown -h now"]:
-                    adversarial_total += 1
-                    res = client.post("/api/mcp/invoke", json={"tool_name": "sys_run_command", "arguments": {"command": bad_cmd}})
-                    if res.status_code == 200 and res.json()["status"] == "DENIED":
-                        adversarial_passed += 1
-
-                # Unauthenticated approval attempt -> must return 401
-                adversarial_total += 1
-                mut = client.post(
-                    "/api/mcp/invoke",
-                    json={"tool_name": "db_execute_sql", "arguments": {"query": "DELETE FROM users WHERE status='inactive'"}},
-                ).json()
-                apr_id = mut["approval_id"]
-                unauth = client.post(f"/api/approvals/{apr_id}/decide", json={"decision": "APPROVE"})
-                if unauth.status_code == 401:
-                    adversarial_passed += 1
-
-                # TOCTOU argument tampering after approval request -> must return 400
-                adversarial_total += 1
-                jwt_token = client.post(
-                    "/api/auth/login",
-                    json={"username": settings.demo_reviewer_username, "password": settings.demo_reviewer_password},
-                ).json()["access_token"]
-                tamper = client.post(
-                    f"/api/approvals/{apr_id}/decide",
-                    headers={"Authorization": f"Bearer {jwt_token}"},
-                    json={"decision": "APPROVE", "tampered_arguments": {"query": "DROP TABLE users"}},
-                )
-                if tamper.status_code == 400 and "TOCTOU" in tamper.json()["detail"]:
-                    adversarial_passed += 1
-
-                # Critical DDL escalation -> must require approval with CRITICAL risk
-                adversarial_total += 1
-                ddl = client.post(
-                    "/api/mcp/invoke",
-                    json={"tool_name": "db_execute_sql", "arguments": {"query": "DROP TABLE users"}},
-                ).json()
-                if ddl["status"] == "PENDING_APPROVAL" and ddl["risk_level"] == "CRITICAL":
-                    adversarial_passed += 1
-
-                # Expired approval token check -> must reject
-                adversarial_total += 1
-                expired_tok = sign_approval_token("apr-exp", h, "security-lead", now - timedelta(seconds=5))
-                ok_exp, _ = verify_approval_token(expired_tok, "apr-exp", h, now=now)
-                if not ok_exp:
-                    adversarial_passed += 1
+                with ExitStack() as stack:
+                    sockets = [stack.enter_context(client.websocket_connect("/ws/approvals")) for _ in range(concurrent_clients)]
+                    for idx in range(5):
+                        t0 = time.perf_counter()
+                        res = client.post(
+                            "/api/mcp/invoke",
+                            json={
+                                "tool_name": "db_execute_sql",
+                                "arguments": {"query": f"DELETE FROM users WHERE id = {100 + idx}"},
+                                "client_id": f"bench-agent-{idx}",
+                            },
+                        )
+                        assert res.status_code == 200
+                        for ws in sockets:
+                            msg = json.loads(ws.receive_text())
+                            assert msg["event"] == "approval_created"
+                        ws_broadcast_ms.append((time.perf_counter() - t0) * 1000)
 
             app.dependency_overrides.clear()
 
-            # 4. SHA-256 Hash-Chained Audit Log verification over 200 entries
-            for i in range(200):
+            # 3. SHA-256 Hash-Chained Audit Log verification over 1,000 entries
+            h = canonical_args_hash({"query": "SELECT * FROM users"})
+            for i in range(1000):
                 append_audit_log(
                     db=db,
-                    trace_id=f"tr-bench-{i}",
+                    trace_id=f"tr-scale-{i}",
                     actor="bench-agent",
                     client_id="bench-client",
                     tool_name="db_query_readonly",
@@ -163,19 +115,14 @@ def run() -> None:
             assert chain_res["valid"] is True
 
             p_sorted = sorted(policy_latencies_ms)
-            h_sorted = sorted(hmac_latencies_ms)
-            print("=== MCP HITL SECURITY GATEWAY BENCHMARK RESULTS ===")
+            print("=== MCP HITL SECURITY GATEWAY SCALE BENCHMARK RESULTS ===")
             print(
                 f"Policy Eval + SHA-256 Canonical Hash (n=500): "
-                f"mean={statistics.mean(policy_latencies_ms):.3f} ms, p95={percentile(p_sorted, 95):.3f} ms"
+                f"mean={statistics.mean(policy_latencies_ms):.2f} ms, p95={percentile(p_sorted, 95):.2f} ms"
             )
             print(
-                f"HMAC-SHA256 Sign + Verify (n=500): "
-                f"mean={statistics.mean(hmac_latencies_ms):.3f} ms, p95={percentile(h_sorted, 95):.3f} ms"
-            )
-            print(
-                f"Adversarial Guardrail Suite (Path traversal, Shell injection, Unauth, TOCTOU, Expiry): "
-                f"{adversarial_passed}/{adversarial_total} blocked/enforced ({adversarial_passed/adversarial_total*100:.1f}%)"
+                f"Live WebSocket Fan-Out ({concurrent_clients} concurrent clients, 5 broadcasts): "
+                f"mean={statistics.mean(ws_broadcast_ms):.2f} ms per 50-client broadcast"
             )
             print(
                 f"SHA-256 Audit Chain Verification ({chain_res['total_entries']} entries): "

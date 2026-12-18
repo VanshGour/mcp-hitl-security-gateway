@@ -18,6 +18,8 @@ from app.services.gateway import (
     serialize_approval,
     submit_tool_request,
 )
+from app.services.policy_engine import evaluate_policy
+from app.services.rate_limit import rate_limiter
 from app.services.security import create_user_jwt, decode_user_jwt
 from app.services.seeder import seed_gateway_and_sandbox
 from app.tools.registry import TOOL_REGISTRY
@@ -99,7 +101,12 @@ def require_authenticated_reviewer(authorization: Optional[str] = Header(default
 
 @app.get("/api/health")
 def health_check():
-    return {"status": "ok", "service": settings.app_name, "mcp_tools": len(TOOL_REGISTRY)}
+    return {
+        "status": "ok",
+        "service": settings.app_name,
+        "mcp_tools": len(TOOL_REGISTRY),
+        "rate_limiter": rate_limiter.backend_name,
+    }
 
 
 @app.post("/api/auth/login")
@@ -129,6 +136,9 @@ def list_mcp_tools():
 
 @app.post("/api/mcp/invoke")
 async def invoke_mcp_tool(payload: McpInvokeRequest, db: Session = Depends(get_db)):
+    allowed, _remaining = rate_limiter.allow(payload.client_id)
+    if not allowed:
+        raise HTTPException(status_code=429, detail="Rate limit exceeded for MCP client.")
     try:
         return await submit_tool_request(
             db=db,
