@@ -35,10 +35,10 @@ flowchart LR
 6. **Result is recorded** in an immutable **SHA-256 hash-chained Audit Log** verifiable on demand.
 
 ## Tech Stack
-- **MCP & Backend**: Python 3.11, Official `mcp` SDK (`MCPServer`), FastAPI, WebSockets, Pydantic v2, SQLAlchemy 2, SQLite, PyJWT
+- **MCP & Backend**: Python 3.11, Official `mcp` SDK (`MCPServer`), FastAPI, WebSockets, Pydantic v2, SQLAlchemy 2, SQLite, PyJWT, Redis (sliding-window rate limiting)
 - **Security Primitives**: Canonical JSON SHA-256 hashing, HMAC-SHA256 single-use approval tokens, JWT RBAC reviewer auth, Hash-chained Audit Log, Path-traversal & SQL mutation guards
 - **Frontend**: React 18, TypeScript, Vite, Tailwind CSS, Lucide Icons
-- **Testing**: `pytest` unit + integration tests (covering TOCTOU defense, auth enforcement, MCP tool registration, and audit-chain tamper detection)
+- **Testing & DevOps**: `pytest` unit + integration tests (TOCTOU defense, auth enforcement, MCP tool registration, audit-chain tamper detection), GitHub Actions CI, Docker Compose
 
 ## Quick Start
 
