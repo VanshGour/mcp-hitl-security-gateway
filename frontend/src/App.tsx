@@ -1,21 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Activity,
-  Bot,
   Check,
   CheckCircle2,
-  Code2,
   Copy,
-  FileCheck2,
   KeyRound,
   Lock,
   LogOut,
   Play,
   Shield,
-  ShieldAlert,
   ShieldCheck,
-  SlidersHorizontal,
-  Terminal,
   Unlock,
   X,
   XCircle,
@@ -34,23 +27,30 @@ import type {
   ToolCallOutcome,
 } from './types';
 
-const RISK_STYLES: Record<string, string> = {
-  LOW: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  MEDIUM: 'bg-sky-50 text-sky-700 border-sky-200',
-  HIGH: 'bg-amber-50 text-amber-800 border-amber-200',
-  CRITICAL: 'bg-red-50 text-red-700 border-red-200',
+const RISK_BORDER: Record<string, string> = {
+  LOW: 'border-l-emerald-600',
+  MEDIUM: 'border-l-sky-600',
+  HIGH: 'border-l-amber-500',
+  CRITICAL: 'border-l-red-600',
 };
 
-const STATUS_STYLES: Record<string, string> = {
-  PENDING: 'bg-amber-100 text-amber-800',
-  PENDING_APPROVAL: 'bg-amber-100 text-amber-800',
-  EXECUTED: 'bg-emerald-100 text-emerald-800',
-  APPROVED: 'bg-emerald-100 text-emerald-800',
-  REJECTED: 'bg-rose-100 text-rose-800',
-  DENIED: 'bg-red-100 text-red-800',
-  BLOCKED: 'bg-red-100 text-red-800',
-  EXPIRED: 'bg-slate-200 text-slate-700',
-  FAILED: 'bg-red-100 text-red-800',
+const RISK_TEXT: Record<string, string> = {
+  LOW: 'text-emerald-700 bg-emerald-50 border-emerald-200',
+  MEDIUM: 'text-sky-700 bg-sky-50 border-sky-200',
+  HIGH: 'text-amber-800 bg-amber-50 border-amber-200',
+  CRITICAL: 'text-red-700 bg-red-50 border-red-200',
+};
+
+const STATUS_BADGE: Record<string, string> = {
+  PENDING: 'bg-amber-50 text-amber-800 border-amber-200',
+  PENDING_APPROVAL: 'bg-amber-50 text-amber-800 border-amber-200',
+  EXECUTED: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+  APPROVED: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+  REJECTED: 'bg-rose-50 text-rose-800 border-rose-200',
+  DENIED: 'bg-red-50 text-red-800 border-red-200',
+  BLOCKED: 'bg-red-50 text-red-800 border-red-200',
+  EXPIRED: 'bg-zinc-100 text-zinc-600 border-zinc-200',
+  FAILED: 'bg-red-50 text-red-800 border-red-200',
 };
 
 export function App() {
@@ -63,21 +63,18 @@ export function App() {
   const [scenarios, setScenarios] = useState<AgentScenario[]>([]);
   const [verifyResult, setVerifyResult] = useState<AuditVerifyResult | null>(null);
 
-  // Authenticated reviewer JWT state
   const [authToken, setAuthToken] = useState<string | null>(() => localStorage.getItem('hitl_jwt'));
   const [reviewerName, setReviewerName] = useState<string | null>(() => localStorage.getItem('hitl_user'));
   const [loginOpen, setLoginOpen] = useState(false);
   const [username, setUsername] = useState('security-lead');
   const [password, setPassword] = useState('hitl-approve-2026');
 
-  // Playground state
   const [customPrompt, setCustomPrompt] = useState('');
   const [selectedTool, setSelectedTool] = useState('db_query_readonly');
   const [toolArgsJson, setToolArgsJson] = useState('{\n  "query": "SELECT id, email, role, status FROM users"\n}');
   const [agentResults, setAgentResults] = useState<ToolCallOutcome[]>([]);
   const [runningAgent, setRunningAgent] = useState(false);
 
-  // Decision notes per approval card
   const [decisionNotes, setDecisionNotes] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
   const [activeStage, setActiveStage] = useState<number>(4);
@@ -113,7 +110,6 @@ export function App() {
     void refreshAll();
   }, [refreshAll]);
 
-  // Real-time WebSocket subscriber for live approval push updates
   useEffect(() => {
     const proto = window.location.protocol === 'https:' ? 'wss' : 'ws';
     const wsUrl = `${proto}://${window.location.host}/ws/approvals`;
@@ -209,8 +205,8 @@ export function App() {
       await refreshAll();
       notify(
         hasPending
-          ? 'Agent paused at Step 4 — Human approval required!'
-          : 'Agent workflow completed and audited.'
+          ? 'Agent paused at Step 4 — Human approval required'
+          : 'Agent workflow completed and audited'
       );
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Agent run failed');
@@ -289,56 +285,53 @@ export function App() {
     2
   );
 
-  const navTabs: { id: TabId; label: string; icon: React.ReactNode; badge?: number }[] = [
-    {
-      id: 'approvals',
-      label: 'Approval Queue',
-      icon: <ShieldAlert className="h-4 w-4" />,
-      badge: pendingApprovals.length,
-    },
-    { id: 'playground', label: 'MCP Client & Agent', icon: <Bot className="h-4 w-4" /> },
-    { id: 'policies', label: 'Policy Engine', icon: <SlidersHorizontal className="h-4 w-4" /> },
-    { id: 'audit', label: 'Audit Log (SHA-256)', icon: <FileCheck2 className="h-4 w-4" /> },
-    { id: 'tools', label: 'Tool Schemas & Setup', icon: <Code2 className="h-4 w-4" /> },
+  const navTabs: { id: TabId; label: string; badge?: number }[] = [
+    { id: 'approvals', label: 'Approval Queue', badge: pendingApprovals.length },
+    { id: 'playground', label: 'MCP Client & Agent' },
+    { id: 'policies', label: 'Policy Engine' },
+    { id: 'audit', label: 'Audit Log (SHA-256)' },
+    { id: 'tools', label: 'Tool Schemas & Setup' },
   ];
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      {/* Top Security Control Plane Header */}
-      <header className="border-b border-slate-200 bg-slate-950 text-white">
+    <div className="min-h-screen bg-[#F9FAFB] text-zinc-900">
+      {/* Crisp Light Precision Header */}
+      <header className="border-b border-zinc-200 bg-white">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-3.5">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-500/20 text-indigo-300 ring-1 ring-indigo-400/30">
-              <Shield className="h-5 w-5" />
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-950 text-white">
+              <Shield className="h-4 w-4" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-base font-bold tracking-tight">MCP HITL Security Gateway</h1>
-                <span className="rounded-md bg-indigo-500/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-indigo-200">
-                  Node.js • MCP SDK
+                <h1 className="text-sm font-bold tracking-tight text-zinc-950">
+                  MCP HITL Security Gateway
+                </h1>
+                <span className="font-mono rounded border border-zinc-200 bg-zinc-50 px-1.5 py-0.5 text-[10px] font-medium text-zinc-600">
+                  Node.js · PostgreSQL
                 </span>
               </div>
-              <p className="text-xs text-slate-400">
-                Policy Enforcement • Cryptographic Approval Gate • Hash-Chained Audit Trail
+              <p className="text-[11px] text-zinc-500">
+                Policy Enforcement · Single-Use HMAC Approval Gate · SHA-256 Audit Chain
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-3 py-1 text-xs text-slate-300 ring-1 ring-slate-800">
-              <span className={`h-2 w-2 rounded-full ${wsConnected ? 'bg-emerald-400' : 'bg-amber-400'}`} />
+          <div className="flex items-center gap-2.5">
+            <span className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-[11px] font-medium text-zinc-700">
+              <span className={`h-1.5 w-1.5 rounded-full ${wsConnected ? 'bg-emerald-600' : 'bg-amber-500'}`} />
               {wsConnected ? 'Live WS Push' : 'Reconnecting'}
             </span>
 
             {authToken ? (
-              <div className="flex items-center gap-2 rounded-xl bg-slate-900 px-3 py-1.5 ring-1 ring-emerald-500/30">
-                <Unlock className="h-3.5 w-3.5 text-emerald-400" />
-                <span className="text-xs font-medium text-emerald-200">{reviewerName}</span>
+              <div className="flex items-center gap-2 rounded-md border border-emerald-200 bg-emerald-50/70 px-2.5 py-1">
+                <Unlock className="h-3.5 w-3.5 text-emerald-700" />
+                <span className="font-mono text-[11px] font-semibold text-emerald-900">{reviewerName}</span>
                 <button
                   type="button"
                   onClick={handleLogout}
                   title="Sign out"
-                  className="ml-1 text-slate-400 hover:text-white"
+                  className="ml-0.5 text-emerald-700/70 hover:text-emerald-950"
                 >
                   <LogOut className="h-3.5 w-3.5" />
                 </button>
@@ -347,7 +340,7 @@ export function App() {
               <button
                 type="button"
                 onClick={() => setLoginOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-indigo-500"
+                className="inline-flex items-center gap-1.5 rounded-md bg-zinc-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-zinc-800"
               >
                 <Lock className="h-3.5 w-3.5" />
                 Reviewer Sign-In
@@ -356,8 +349,7 @@ export function App() {
           </div>
         </div>
 
-        {/* Navigation Tabs */}
-        <div className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-5">
+        <div className="mx-auto flex max-w-7xl gap-1 overflow-x-auto border-t border-zinc-100 px-5">
           {navTabs.map((t) => {
             const active = tab === t.id;
             return (
@@ -365,16 +357,15 @@ export function App() {
                 key={t.id}
                 type="button"
                 onClick={() => setTab(t.id)}
-                className={`flex shrink-0 items-center gap-2 border-b-2 px-3.5 py-2.5 text-xs font-medium transition ${
+                className={`flex shrink-0 items-center gap-2 border-b-2 px-3 py-2.5 text-xs font-medium transition ${
                   active
-                    ? 'border-indigo-400 text-white'
-                    : 'border-transparent text-slate-400 hover:text-slate-200'
+                    ? 'border-zinc-900 text-zinc-950'
+                    : 'border-transparent text-zinc-500 hover:text-zinc-900'
                 }`}
               >
-                {t.icon}
                 {t.label}
                 {typeof t.badge === 'number' && t.badge > 0 && (
-                  <span className="rounded-full bg-amber-500 px-1.5 py-0.2 text-[10px] font-bold text-slate-950">
+                  <span className="font-mono rounded-full bg-amber-100 px-1.5 py-0.2 text-[10px] font-semibold text-amber-800">
                     {t.badge}
                   </span>
                 )}
@@ -384,52 +375,60 @@ export function App() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl space-y-5 p-5">
-        {/* Metrics Row */}
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-            <p className="text-[11px] font-medium text-slate-500">Pending Approvals</p>
-            <p className="mt-1 text-2xl font-bold text-amber-600">{metrics?.pending_approvals ?? 0}</p>
+      <main className="mx-auto max-w-7xl space-y-4 p-5">
+        {/* Unified 5-Column KPI Strip */}
+        <div className="grid grid-cols-2 divide-y divide-zinc-200 rounded-lg border border-zinc-200 bg-white sm:grid-cols-3 lg:grid-cols-5 lg:divide-x lg:divide-y-0">
+          <div className="px-4 py-3.5">
+            <p className="text-[11px] font-medium text-zinc-500">Pending Approvals</p>
+            <p className="font-mono tabular-nums mt-1 text-xl font-semibold text-amber-700">
+              {metrics?.pending_approvals ?? 0}
+            </p>
           </div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-            <p className="text-[11px] font-medium text-slate-500">Approved & Executed</p>
-            <p className="mt-1 text-2xl font-bold text-emerald-600">{metrics?.approved_executions ?? 0}</p>
+          <div className="px-4 py-3.5">
+            <p className="text-[11px] font-medium text-zinc-500">Approved & Executed</p>
+            <p className="font-mono tabular-nums mt-1 text-xl font-semibold text-emerald-700">
+              {metrics?.approved_executions ?? 0}
+            </p>
           </div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-            <p className="text-[11px] font-medium text-slate-500">Rejected by Human</p>
-            <p className="mt-1 text-2xl font-bold text-rose-600">{metrics?.rejected_requests ?? 0}</p>
+          <div className="px-4 py-3.5">
+            <p className="text-[11px] font-medium text-zinc-500">Rejected by Human</p>
+            <p className="font-mono tabular-nums mt-1 text-xl font-semibold text-rose-700">
+              {metrics?.rejected_requests ?? 0}
+            </p>
           </div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-            <p className="text-[11px] font-medium text-slate-500">Policy Hard-Blocked</p>
-            <p className="mt-1 text-2xl font-bold text-red-600">{metrics?.blocked_policy_violations ?? 0}</p>
+          <div className="px-4 py-3.5">
+            <p className="text-[11px] font-medium text-zinc-500">Policy Hard-Blocked</p>
+            <p className="font-mono tabular-nums mt-1 text-xl font-semibold text-red-700">
+              {metrics?.blocked_policy_violations ?? 0}
+            </p>
           </div>
-          <div className="col-span-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:col-span-1">
-            <p className="text-[11px] font-medium text-slate-500">Audit Chain Integrity</p>
-            <p className="mt-1 flex items-center gap-1.5 text-sm font-bold text-slate-800">
+          <div className="col-span-2 px-4 py-3.5 sm:col-span-1">
+            <p className="text-[11px] font-medium text-zinc-500">Audit Chain</p>
+            <p className="mt-1.5 flex items-center gap-1.5 text-xs font-semibold text-zinc-900">
               <ShieldCheck
-                className={`h-5 w-5 ${metrics?.audit_chain_valid ? 'text-emerald-600' : 'text-red-600'}`}
+                className={`h-4 w-4 ${metrics?.audit_chain_valid ? 'text-emerald-600' : 'text-red-600'}`}
               />
-              {metrics?.audit_chain_valid ? 'Verified' : 'Broken'} ({metrics?.total_audit_events ?? 0})
+              <span className="font-mono tabular-nums">
+                {metrics?.audit_chain_valid ? 'Verified' : 'Broken'} ({metrics?.total_audit_events ?? 0})
+              </span>
             </p>
           </div>
         </div>
 
-        {/* 6-Step HITL Workflow Visualizer */}
         <WorkflowBanner activeStage={activeStage} pendingCount={pendingApprovals.length} />
 
         {/* TAB 1: APPROVAL QUEUE */}
         {tab === 'approvals' && (
-          <div className="space-y-6">
+          <div className="space-y-5">
             {!authToken && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50/70 px-4 py-2.5 text-xs text-amber-950">
                 <span>
-                  <strong>Authenticated User Decision Gate:</strong> Sign in as a reviewer to cryptographically
-                  sign and approve/reject pending MCP tool executions.
+                  <strong>Reviewer Authentication Required:</strong> Sign in to cryptographically sign and approve or reject MCP tool requests.
                 </span>
                 <button
                   type="button"
                   onClick={() => void handleLogin()}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-amber-600 px-3 py-1.5 font-semibold text-white hover:bg-amber-700"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-zinc-900 px-3 py-1.5 text-[11px] font-medium text-white hover:bg-zinc-800"
                 >
                   <KeyRound className="h-3.5 w-3.5" />
                   Quick Sign-In (security-lead)
@@ -439,25 +438,24 @@ export function App() {
 
             <section className="space-y-3">
               <div className="flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-slate-800">
+                <h2 className="text-xs font-semibold tracking-wider text-zinc-600 uppercase">
                   Awaiting Human Sign-Off ({pendingApprovals.length})
                 </h2>
                 <button
                   type="button"
                   onClick={() => setTab('playground')}
-                  className="text-xs font-medium text-indigo-600 hover:text-indigo-700"
+                  className="text-xs font-medium text-zinc-700 underline decoration-zinc-300 underline-offset-4 hover:text-zinc-950"
                 >
                   Trigger an Agent Action →
                 </button>
               </div>
 
               {pendingApprovals.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-8 text-center">
-                  <ShieldCheck className="mx-auto mb-2 h-8 w-8 text-emerald-500" />
-                  <p className="text-sm font-medium text-slate-700">No sensitive actions pending approval</p>
-                  <p className="mt-1 text-xs text-slate-500">
-                    Run a scenario in the <strong>MCP Client & Agent</strong> tab (e.g. Database Cleanup or
-                    GitHub PR Merge) to test the live Human-in-the-Loop gate.
+                <div className="rounded-lg border border-dashed border-zinc-300 bg-white p-8 text-center">
+                  <ShieldCheck className="mx-auto mb-2 h-7 w-7 text-emerald-600" />
+                  <p className="text-sm font-medium text-zinc-800">No sensitive actions pending approval</p>
+                  <p className="mt-1 text-xs text-zinc-500">
+                    Run a scenario in <strong>MCP Client & Agent</strong> (e.g. Database Maintenance or GitHub PR Merge) to test the HITL gate.
                   </p>
                 </div>
               ) : (
@@ -465,32 +463,34 @@ export function App() {
                   {pendingApprovals.map((item) => (
                     <div
                       key={item.id}
-                      className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-xs"
+                      className={`flex flex-col justify-between rounded-lg border border-zinc-200 border-l-[3px] bg-white p-4 ${
+                        RISK_BORDER[item.risk_level] ?? 'border-l-amber-500'
+                      }`}
                     >
                       <div className="space-y-3">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
-                            <span className="rounded-lg bg-slate-900 px-2.5 py-1 font-mono text-xs font-semibold text-white">
+                            <span className="font-mono rounded bg-zinc-950 px-2 py-0.5 text-xs font-medium text-white">
                               {item.tool_name}
                             </span>
-                            <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium uppercase text-slate-600">
+                            <span className="font-mono text-[11px] uppercase text-zinc-500">
                               {item.category}
                             </span>
                           </div>
                           <span
-                            className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
-                              RISK_STYLES[item.risk_level] ?? RISK_STYLES.HIGH
+                            className={`font-mono rounded border px-2 py-0.5 text-[10px] font-semibold ${
+                              RISK_TEXT[item.risk_level] ?? RISK_TEXT.HIGH
                             }`}
                           >
-                            {item.risk_level} RISK
+                            {item.risk_level}
                           </span>
                         </div>
 
-                        <p className="text-xs font-medium text-slate-700">{item.policy_reason}</p>
+                        <p className="text-xs text-zinc-700">{item.policy_reason}</p>
 
-                        <div className="rounded-xl bg-slate-950 p-3 text-xs text-slate-200">
-                          <div className="mb-1 flex items-center justify-between text-[10px] text-slate-400">
-                            <span>EXACT ARGUMENTS (TOCTOU-HASHED)</span>
+                        <div className="rounded-md border border-zinc-800 bg-zinc-950 p-3 text-xs text-zinc-200">
+                          <div className="mb-1 flex items-center justify-between text-[10px] text-zinc-400">
+                            <span>CANONICAL ARGUMENTS</span>
                             <span className="font-mono">sha256:{item.args_hash.slice(0, 12)}...</span>
                           </div>
                           <pre className="overflow-x-auto font-mono text-[11px] text-emerald-300">
@@ -503,21 +503,21 @@ export function App() {
                           onChange={(e) =>
                             setDecisionNotes((prev) => ({ ...prev, [item.id]: e.target.value }))
                           }
-                          placeholder="Optional reviewer justification (recorded in audit log)..."
-                          className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:border-indigo-500 focus:outline-none"
+                          placeholder="Reviewer justification (recorded in SHA-256 audit log)..."
+                          className="w-full rounded-md border border-zinc-200 px-3 py-1.5 text-xs focus:border-zinc-900 focus:outline-none"
                         />
                       </div>
 
-                      <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-100 pt-3">
-                        <span className="font-mono text-[10px] text-slate-400">
-                          {item.id} • {item.client_id}
+                      <div className="mt-3.5 flex items-center justify-between gap-2 border-t border-zinc-100 pt-3">
+                        <span className="font-mono text-[10px] text-zinc-400">
+                          {item.id} · {item.client_id}
                         </span>
                         <div className="flex gap-2">
                           <button
                             type="button"
                             disabled={busyId === item.id}
                             onClick={() => void handleDecision(item.id, 'REJECT')}
-                            className="inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-50"
+                            className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-white px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50 disabled:opacity-50"
                           >
                             <XCircle className="h-3.5 w-3.5" />
                             Reject
@@ -526,7 +526,7 @@ export function App() {
                             type="button"
                             disabled={busyId === item.id}
                             onClick={() => void handleDecision(item.id, 'APPROVE')}
-                            className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                            className="inline-flex items-center gap-1 rounded-md bg-emerald-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-800 disabled:opacity-50"
                           >
                             <CheckCircle2 className="h-3.5 w-3.5" />
                             Approve & Execute
@@ -539,29 +539,30 @@ export function App() {
               )}
             </section>
 
-            {/* Recent Decided Approvals */}
             {pastApprovals.length > 0 && (
-              <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-                <h3 className="mb-3 text-sm font-semibold text-slate-800">Recent Approval Decisions</h3>
-                <div className="space-y-2">
+              <section className="rounded-lg border border-zinc-200 bg-white p-4">
+                <h3 className="mb-3 text-xs font-semibold tracking-wider text-zinc-600 uppercase">
+                  Recent Decisions
+                </h3>
+                <div className="divide-y divide-zinc-100">
                   {pastApprovals.slice(0, 10).map((item) => (
                     <div
                       key={item.id}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50 px-3.5 py-2.5 text-xs"
+                      className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs first:pt-0 last:pb-0"
                     >
                       <div className="flex items-center gap-2.5">
                         <span
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                            STATUS_STYLES[item.status] ?? 'bg-slate-200 text-slate-700'
+                          className={`font-mono rounded border px-1.5 py-0.5 text-[10px] font-semibold ${
+                            STATUS_BADGE[item.status] ?? 'bg-zinc-100 text-zinc-700 border-zinc-200'
                           }`}
                         >
                           {item.status}
                         </span>
-                        <span className="font-mono font-semibold text-slate-800">{item.tool_name}</span>
-                        <span className="text-slate-500">{item.preview_summary}</span>
+                        <span className="font-mono font-medium text-zinc-900">{item.tool_name}</span>
+                        <span className="text-zinc-500">{item.preview_summary}</span>
                       </div>
-                      <div className="text-[11px] text-slate-500">
-                        Decided by <strong>{item.decided_by ?? 'system'}</strong>
+                      <div className="text-[11px] text-zinc-500">
+                        by <strong className="font-medium text-zinc-700">{item.decided_by ?? 'system'}</strong>
                       </div>
                     </div>
                   ))}
@@ -573,16 +574,12 @@ export function App() {
 
         {/* TAB 2: MCP CLIENT & AGENT PLAYGROUND */}
         {tab === 'playground' && (
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-            <div className="space-y-5 lg:col-span-6">
-              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-                <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold text-slate-900">
-                  <Bot className="h-4 w-4 text-indigo-600" />
-                  AI Agent Workflow Scenarios
-                </h2>
-                <p className="mb-4 text-xs text-slate-500">
-                  Simulate an AI Agent sending sequential MCP tool calls. Read-only steps auto-execute;
-                  mutations pause at the Approval Gate; unsafe paths are hard-blocked.
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+            <div className="space-y-4 lg:col-span-6">
+              <div className="rounded-lg border border-zinc-200 bg-white p-5">
+                <h2 className="mb-1 text-sm font-semibold text-zinc-900">Agent Workflow Scenarios</h2>
+                <p className="mb-4 text-xs text-zinc-500">
+                  Simulate multi-step MCP tool requests. Safe reads execute immediately; mutations pause at Step 4.
                 </p>
 
                 <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -592,13 +589,13 @@ export function App() {
                       type="button"
                       disabled={runningAgent}
                       onClick={() => void handleRunScenario(sc.id)}
-                      className="flex flex-col justify-between rounded-xl border border-slate-200 p-3.5 text-left transition hover:border-indigo-300 hover:bg-indigo-50/30"
+                      className="flex flex-col justify-between rounded-lg border border-zinc-200 bg-[#FAFAFA] p-3.5 text-left transition hover:border-zinc-900 hover:bg-white"
                     >
                       <div>
-                        <p className="text-xs font-semibold text-slate-900">{sc.title}</p>
-                        <p className="mt-1 text-[11px] leading-snug text-slate-500">{sc.prompt}</p>
+                        <p className="text-xs font-semibold text-zinc-900">{sc.title}</p>
+                        <p className="mt-1 text-[11px] leading-snug text-zinc-500">{sc.prompt}</p>
                       </div>
-                      <span className="mt-2.5 inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-600">
+                      <span className="font-mono mt-2.5 inline-flex items-center gap-1 text-[11px] font-medium text-zinc-900">
                         <Play className="h-3 w-3" /> Run {sc.step_count} steps
                       </span>
                     </button>
@@ -609,28 +606,24 @@ export function App() {
                   <input
                     value={customPrompt}
                     onChange={(e) => setCustomPrompt(e.target.value)}
-                    placeholder="Or enter a task (uses local Ollama planner if running)..."
-                    className="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-xs focus:border-indigo-500 focus:outline-none"
+                    placeholder="Or enter a task (uses Ollama planner if local)..."
+                    className="flex-1 rounded-md border border-zinc-200 px-3 py-2 text-xs focus:border-zinc-900 focus:outline-none"
                   />
                   <button
                     type="submit"
                     disabled={runningAgent}
-                    className="rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+                    className="rounded-md bg-zinc-900 px-3.5 py-2 text-xs font-medium text-white hover:bg-zinc-800"
                   >
-                    Run Agent
+                    Run
                   </button>
                 </form>
               </div>
 
-              {/* Direct MCP Tool Invocation */}
               <form
                 onSubmit={handleDirectInvoke}
-                className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-3"
+                className="space-y-3 rounded-lg border border-zinc-200 bg-white p-5"
               >
-                <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-                  <Terminal className="h-4 w-4 text-indigo-600" />
-                  Direct MCP Tool Call (`tools/call`)
-                </h3>
+                <h3 className="text-sm font-semibold text-zinc-900">Direct MCP Tool Invocation</h3>
                 <select
                   value={selectedTool}
                   onChange={(e) => {
@@ -645,12 +638,12 @@ export function App() {
                     } else if (name === 'fs_write_file') {
                       setToolArgsJson('{\n  "path": "patch_notes.md",\n  "content": "# Patched via HITL\\nVerified."\n}');
                     } else if (name === 'sys_run_command') {
-                      setToolArgsJson('{\n  "command": "python --version"\n}');
+                      setToolArgsJson('{\n  "command": "node --version"\n}');
                     } else {
                       setToolArgsJson('{}');
                     }
                   }}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 font-mono text-xs"
+                  className="font-mono w-full rounded-md border border-zinc-200 px-3 py-2 text-xs"
                 >
                   {tools.map((t) => (
                     <option key={t.name} value={t.name}>
@@ -662,53 +655,50 @@ export function App() {
                   rows={4}
                   value={toolArgsJson}
                   onChange={(e) => setToolArgsJson(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-950 p-3 font-mono text-xs text-emerald-300 focus:outline-none"
+                  className="w-full rounded-md border border-zinc-800 bg-zinc-950 p-3 font-mono text-xs text-emerald-300 focus:outline-none"
                 />
                 <button
                   type="submit"
                   disabled={runningAgent}
-                  className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+                  className="rounded-md bg-zinc-900 px-4 py-2 text-xs font-medium text-white hover:bg-zinc-800"
                 >
-                  Send MCP Tool Request
+                  Send Request
                 </button>
               </form>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-6">
-              <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-900">
-                <Activity className="h-4 w-4 text-indigo-600" />
-                Live Gateway Response Trace
-              </h3>
+            <div className="rounded-lg border border-zinc-200 bg-white p-5 lg:col-span-6">
+              <h3 className="mb-3 text-sm font-semibold text-zinc-900">Gateway Response Trace</h3>
               {agentResults.length === 0 ? (
-                <p className="text-xs text-slate-400">
-                  Run a scenario or send a tool request on the left to inspect policy evaluation and responses.
+                <p className="text-xs text-zinc-400">
+                  Run a scenario or send a tool request to inspect policy evaluation and output.
                 </p>
               ) : (
                 <div className="space-y-3">
                   {agentResults.map((res, idx) => (
-                    <div key={`${res.trace_id}-${idx}`} className="rounded-xl border border-slate-200 p-3.5">
+                    <div key={`${res.trace_id}-${idx}`} className="rounded-lg border border-zinc-200 bg-[#FAFAFA] p-3.5">
                       <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-mono text-xs font-semibold text-slate-900">{res.tool_name}</span>
+                        <span className="font-mono text-xs font-semibold text-zinc-900">{res.tool_name}</span>
                         <span
-                          className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
-                            STATUS_STYLES[res.status] ?? 'bg-slate-100 text-slate-700'
+                          className={`font-mono rounded border px-2 py-0.5 text-[10px] font-semibold ${
+                            STATUS_BADGE[res.status] ?? 'bg-zinc-100 text-zinc-700 border-zinc-200'
                           }`}
                         >
                           {res.status}
                         </span>
                       </div>
-                      <p className="text-xs text-slate-600">{res.policy_reason}</p>
+                      <p className="text-xs text-zinc-600">{res.policy_reason}</p>
                       {res.status === 'PENDING_APPROVAL' && (
                         <button
                           type="button"
                           onClick={() => setTab('approvals')}
-                          className="mt-2 rounded-lg bg-amber-600 px-3 py-1 text-[11px] font-semibold text-white hover:bg-amber-700"
+                          className="font-mono mt-2 rounded-md bg-amber-600 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-amber-700"
                         >
                           Open Approval Queue ({res.approval_id}) →
                         </button>
                       )}
                       {res.result && (
-                        <pre className="mt-2 max-h-40 overflow-auto rounded-lg bg-slate-950 p-2.5 font-mono text-[11px] text-slate-200">
+                        <pre className="mt-2 max-h-40 overflow-auto rounded-md bg-zinc-950 p-2.5 font-mono text-[11px] text-zinc-200">
                           {JSON.stringify(res.result, null, 2)}
                         </pre>
                       )}
@@ -722,58 +712,57 @@ export function App() {
 
         {/* TAB 3: POLICY ENGINE */}
         {tab === 'policies' && (
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-            <div className="mb-4">
-              <h2 className="text-sm font-semibold text-slate-900">Declarative Risk Policy Engine</h2>
-              <p className="text-xs text-slate-500">
-                Click any policy action pill to cycle between <code>ALLOW</code>, <code>REQUIRE_APPROVAL</code>, and{' '}
-                <code>DENY</code> in real time. Built-in path-traversal and SQL guards always enforce defense-in-depth.
+          <div className="rounded-lg border border-zinc-200 bg-white p-5">
+            <div className="mb-4 border-b border-zinc-100 pb-3">
+              <h2 className="text-sm font-semibold text-zinc-900">Risk Policy Rules</h2>
+              <p className="text-xs text-zinc-500">
+                Click any action pill to cycle between <code>ALLOW</code>, <code>REQUIRE_APPROVAL</code>, and <code>DENY</code>. Built-in path and SQL guards remain enforced.
               </p>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-slate-100 text-[11px] uppercase text-slate-400">
-                    <th className="py-2.5 pr-4">Rule Name</th>
+                  <tr className="border-b border-zinc-200 text-[11px] uppercase text-zinc-400">
+                    <th className="py-2.5 pr-4">Rule</th>
                     <th className="py-2.5 px-3">Tool Pattern</th>
-                    <th className="py-2.5 px-3">Action (Click to Cycle)</th>
+                    <th className="py-2.5 px-3">Action</th>
                     <th className="py-2.5 px-3">Risk</th>
                     <th className="py-2.5 px-3">Description</th>
-                    <th className="py-2.5 pl-3 text-right">Enabled</th>
+                    <th className="py-2.5 pl-3 text-right">State</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-zinc-100">
                   {policies.map((rule) => (
-                    <tr key={rule.id} className="hover:bg-slate-50">
-                      <td className="py-3 pr-4 font-semibold text-slate-800">{rule.name}</td>
-                      <td className="py-3 px-3 font-mono text-indigo-700">{rule.tool_pattern}</td>
+                    <tr key={rule.id} className="hover:bg-zinc-50">
+                      <td className="py-3 pr-4 font-medium text-zinc-900">{rule.name}</td>
+                      <td className="py-3 px-3 font-mono text-zinc-700">{rule.tool_pattern}</td>
                       <td className="py-3 px-3">
                         <button
                           type="button"
                           onClick={() => void handleCycleAction(rule)}
-                          className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                          className={`font-mono rounded border px-2 py-0.5 text-[10px] font-semibold ${
                             rule.action === 'ALLOW'
-                              ? 'bg-emerald-100 text-emerald-800'
+                              ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
                               : rule.action === 'REQUIRE_APPROVAL'
-                                ? 'bg-amber-100 text-amber-800'
-                                : 'bg-red-100 text-red-800'
+                                ? 'border-amber-200 bg-amber-50 text-amber-800'
+                                : 'border-red-200 bg-red-50 text-red-800'
                           }`}
                         >
                           {rule.action}
                         </button>
                       </td>
                       <td className="py-3 px-3">
-                        <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${RISK_STYLES[rule.risk_level]}`}>
+                        <span className={`font-mono rounded border px-2 py-0.5 text-[10px] font-semibold ${RISK_TEXT[rule.risk_level]}`}>
                           {rule.risk_level}
                         </span>
                       </td>
-                      <td className="py-3 px-3 text-slate-600">{rule.description}</td>
+                      <td className="py-3 px-3 text-zinc-600">{rule.description}</td>
                       <td className="py-3 pl-3 text-right">
                         <button
                           type="button"
                           onClick={() => void handleTogglePolicy(rule)}
-                          className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold ${
-                            rule.enabled ? 'bg-slate-900 text-white' : 'bg-slate-200 text-slate-600'
+                          className={`font-mono rounded px-2 py-1 text-[10px] font-semibold ${
+                            rule.enabled ? 'bg-zinc-900 text-white' : 'bg-zinc-200 text-zinc-600'
                           }`}
                         >
                           {rule.enabled ? 'ON' : 'OFF'}
@@ -790,19 +779,17 @@ export function App() {
         {/* TAB 4: AUDIT LOG */}
         {tab === 'audit' && (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-zinc-200 bg-white p-4">
               <div>
-                <h2 className="text-sm font-semibold text-slate-900">
-                  Tamper-Evident SHA-256 Hash-Chained Audit Log
-                </h2>
-                <p className="text-xs text-slate-500">
-                  Every request, human decision, and execution result is cryptographically linked to the previous record.
+                <h2 className="text-sm font-semibold text-zinc-900">SHA-256 Hash-Chained Audit Log</h2>
+                <p className="text-xs text-zinc-500">
+                  Every tool call, human decision, and execution digest is linked sequentially from GENESIS.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => void handleVerifyAudit()}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+                className="inline-flex items-center gap-1.5 rounded-md bg-zinc-900 px-3.5 py-2 text-xs font-medium text-white hover:bg-zinc-800"
               >
                 <ShieldCheck className="h-4 w-4" />
                 Verify Hash Chain Integrity
@@ -811,22 +798,22 @@ export function App() {
 
             {verifyResult && (
               <div
-                className={`rounded-2xl border px-4 py-3 text-xs ${
+                className={`rounded-lg border px-4 py-3 text-xs ${
                   verifyResult.valid
-                    ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-                    : 'border-red-200 bg-red-50 text-red-900'
+                    ? 'border-emerald-200 bg-emerald-50 text-emerald-950'
+                    : 'border-red-200 bg-red-50 text-red-950'
                 }`}
               >
                 <strong>{verifyResult.valid ? 'CHAIN INTACT:' : 'CHAIN COMPROMISED:'}</strong>{' '}
-                {verifyResult.reason} ({verifyResult.total_entries} entries • Head Hash:{' '}
+                {verifyResult.reason} ({verifyResult.total_entries} entries · Head:{' '}
                 <code className="font-mono">{verifyResult.head_hash.slice(0, 20)}...</code>)
               </div>
             )}
 
-            <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+            <div className="overflow-x-auto rounded-lg border border-zinc-200 bg-white p-4">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-slate-100 text-[11px] uppercase text-slate-400">
+                  <tr className="border-b border-zinc-200 text-[11px] uppercase text-zinc-400">
                     <th className="py-2 pr-3">#</th>
                     <th className="py-2 px-3">Tool</th>
                     <th className="py-2 px-3">Policy</th>
@@ -836,26 +823,26 @@ export function App() {
                     <th className="py-2 pl-3">Summary</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-zinc-100">
                   {auditLogs.map((log) => (
-                    <tr key={log.id} className="hover:bg-slate-50">
-                      <td className="py-2.5 pr-3 font-mono text-slate-400">{log.id}</td>
-                      <td className="py-2.5 px-3 font-mono font-semibold text-slate-800">{log.tool_name}</td>
-                      <td className="py-2.5 px-3 text-slate-600">{log.policy_decision}</td>
+                    <tr key={log.id} className="hover:bg-zinc-50">
+                      <td className="py-2.5 pr-3 font-mono text-zinc-400">{log.id}</td>
+                      <td className="py-2.5 px-3 font-mono font-medium text-zinc-900">{log.tool_name}</td>
+                      <td className="py-2.5 px-3 text-zinc-600">{log.policy_decision}</td>
                       <td className="py-2.5 px-3">
                         <span
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                            STATUS_STYLES[log.execution_status] ?? 'bg-slate-100 text-slate-700'
+                          className={`font-mono rounded border px-1.5 py-0.5 text-[10px] font-semibold ${
+                            STATUS_BADGE[log.execution_status] ?? 'bg-zinc-100 text-zinc-700 border-zinc-200'
                           }`}
                         >
                           {log.execution_status}
                         </span>
                       </td>
-                      <td className="py-2.5 px-3 text-slate-600">{log.approver ?? '—'}</td>
-                      <td className="py-2.5 px-3 font-mono text-[11px] text-indigo-700">
+                      <td className="py-2.5 px-3 text-zinc-600">{log.approver ?? '—'}</td>
+                      <td className="py-2.5 px-3 font-mono text-[11px] text-zinc-700">
                         {log.entry_hash.slice(0, 14)}...
                       </td>
-                      <td className="max-w-xs truncate py-2.5 pl-3 text-slate-500">{log.result_summary}</td>
+                      <td className="max-w-xs truncate py-2.5 pl-3 text-zinc-500">{log.result_summary}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -866,38 +853,34 @@ export function App() {
 
         {/* TAB 5: MCP TOOLS & HOST CONFIG */}
         {tab === 'tools' && (
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-7">
-              <h2 className="mb-4 text-sm font-semibold text-slate-900">
-                Registered MCP Tools ({tools.length})
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+            <div className="rounded-lg border border-zinc-200 bg-white p-5 lg:col-span-7">
+              <h2 className="mb-4 text-sm font-semibold text-zinc-900">
+                Registered MCP Tools <span className="font-mono text-xs text-zinc-400">({tools.length})</span>
               </h2>
-              <div className="space-y-3">
+              <div className="divide-y divide-zinc-100">
                 {tools.map((tool) => (
-                  <div key={tool.name} className="rounded-xl border border-slate-100 p-3.5">
+                  <div key={tool.name} className="py-3 first:pt-0 last:pb-0">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-xs font-bold text-slate-900">{tool.name}</span>
+                      <span className="font-mono text-xs font-semibold text-zinc-900">{tool.name}</span>
                       <div className="flex items-center gap-1.5">
-                        <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] uppercase text-slate-600">
+                        <span className="font-mono rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] uppercase text-zinc-600">
                           {tool.category}
                         </span>
-                        <span
-                          className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${
-                            RISK_STYLES[tool.default_risk]
-                          }`}
-                        >
+                        <span className={`font-mono rounded border px-1.5 py-0.5 text-[10px] font-semibold ${RISK_TEXT[tool.default_risk]}`}>
                           {tool.default_risk}
                         </span>
                       </div>
                     </div>
-                    <p className="mt-1 text-xs text-slate-600">{tool.description}</p>
+                    <p className="mt-1 text-xs text-zinc-600">{tool.description}</p>
                   </div>
                 ))}
               </div>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-5">
+            <div className="rounded-lg border border-zinc-200 bg-white p-5 lg:col-span-5">
               <div className="mb-2 flex items-center justify-between">
-                <h3 className="text-sm font-semibold text-slate-900">Connect Any MCP Host</h3>
+                <h3 className="text-sm font-semibold text-zinc-900">Connect Any MCP Host</h3>
                 <button
                   type="button"
                   onClick={() => {
@@ -905,16 +888,16 @@ export function App() {
                     setCopiedConfig(true);
                     setTimeout(() => setCopiedConfig(false), 2000);
                   }}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50"
+                  className="inline-flex items-center gap-1 rounded-md border border-zinc-200 px-2.5 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
                 >
                   {copiedConfig ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
                   {copiedConfig ? 'Copied' : 'Copy JSON'}
                 </button>
               </div>
-              <p className="mb-3 text-xs text-slate-500">
-                Add this server to Claude Desktop, Cursor, VS Code, or Antigravity via stdio MCP transport:
+              <p className="mb-3 text-xs text-zinc-500">
+                Attach this Node.js TypeScript server to Claude Desktop, Cursor, VS Code, or Antigravity via stdio MCP transport:
               </p>
-              <pre className="overflow-x-auto rounded-xl bg-slate-950 p-4 font-mono text-xs text-emerald-300">
+              <pre className="overflow-x-auto rounded-lg bg-zinc-950 p-4 font-mono text-xs text-emerald-300">
                 {mcpHostSnippet}
               </pre>
             </div>
@@ -924,35 +907,35 @@ export function App() {
 
       {/* Reviewer Sign-In Modal */}
       {loginOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/40 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-sm rounded-xl border border-zinc-200 bg-white p-6 shadow-xl">
             <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-slate-900">Authenticated Reviewer Sign-In</h3>
-              <button onClick={() => setLoginOpen(false)} className="text-slate-400 hover:text-slate-600">
+              <h3 className="text-sm font-semibold text-zinc-900">Authenticated Reviewer Sign-In</h3>
+              <button onClick={() => setLoginOpen(false)} className="text-zinc-400 hover:text-zinc-700">
                 <X className="h-4 w-4" />
               </button>
             </div>
             <form onSubmit={handleLogin} className="space-y-3">
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-600">Username</label>
+                <label className="mb-1 block text-xs font-medium text-zinc-600">Username</label>
                 <input
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
+                  className="w-full rounded-md border border-zinc-200 px-3 py-2 text-xs"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-600">Password</label>
+                <label className="mb-1 block text-xs font-medium text-zinc-600">Password</label>
                 <input
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
+                  className="w-full rounded-md border border-zinc-200 px-3 py-2 text-xs"
                 />
               </div>
               <button
                 type="submit"
-                className="w-full rounded-xl bg-indigo-600 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+                className="w-full rounded-md bg-zinc-900 py-2 text-xs font-semibold text-white hover:bg-zinc-800"
               >
                 Sign In & Issue JWT
               </button>
@@ -961,9 +944,8 @@ export function App() {
         </div>
       )}
 
-      {/* Toast */}
       {toast && (
-        <div className="fixed bottom-5 right-5 z-50 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-medium text-white shadow-lg">
+        <div className="fixed right-5 bottom-5 z-50 rounded-lg border border-zinc-800 bg-zinc-950 px-4 py-2.5 text-xs font-medium text-white shadow-lg">
           {toast}
         </div>
       )}

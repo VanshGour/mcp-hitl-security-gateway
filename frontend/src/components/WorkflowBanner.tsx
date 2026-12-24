@@ -1,12 +1,5 @@
 import React from 'react';
-import {
-  CheckCircle2,
-  ClipboardCheck,
-  FileCheck2,
-  ListChecks,
-  ShieldAlert,
-  UserCheck,
-} from 'lucide-react';
+import { Check } from 'lucide-react';
 
 interface WorkflowBannerProps {
   activeStage: number; // 1..6
@@ -14,59 +7,63 @@ interface WorkflowBannerProps {
 }
 
 const STEPS = [
-  { num: 1, label: 'Model requests action', icon: ListChecks },
-  { num: 2, label: 'Validate arguments', icon: ShieldAlert },
-  { num: 3, label: 'Risk policy check', icon: ClipboardCheck },
-  { num: 4, label: 'User approves / rejects', icon: UserCheck },
-  { num: 5, label: 'Verify & execute', icon: CheckCircle2 },
-  { num: 6, label: 'Audit log recorded', icon: FileCheck2 },
+  { num: 1, label: 'Request' },
+  { num: 2, label: 'Validate Args' },
+  { num: 3, label: 'Policy Gate' },
+  { num: 4, label: 'Human Sign-Off' },
+  { num: 5, label: 'Token Verify' },
+  { num: 6, label: 'Audit Chain' },
 ];
 
 export const WorkflowBanner: React.FC<WorkflowBannerProps> = ({ activeStage, pendingCount }) => {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+    <div className="rounded-lg border border-zinc-200 bg-white px-5 py-3.5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-          Human-in-the-Loop Execution Pipeline
+        <span className="text-[11px] font-semibold tracking-wider text-zinc-500 uppercase">
+          Execution Pipeline
         </span>
-        {pendingCount > 0 && (
-          <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700">
-            Paused at Step 4 • {pendingCount} awaiting sign-off
+        {pendingCount > 0 ? (
+          <span className="font-mono text-[11px] font-medium text-amber-700">
+            Paused at Step 4 · {pendingCount} awaiting sign-off
+          </span>
+        ) : (
+          <span className="font-mono text-[11px] text-zinc-400">
+            Step {activeStage} / 6
           </span>
         )}
       </div>
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-        {STEPS.map((step) => {
-          const Icon = step.icon;
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        {STEPS.map((step, idx) => {
           const isCurrent = step.num === activeStage;
           const isDone = step.num < activeStage;
           return (
-            <div
-              key={step.num}
-              className={`flex items-center gap-2 rounded-xl border px-2.5 py-2 transition ${
-                isCurrent
-                  ? 'border-indigo-300 bg-indigo-50 text-indigo-800'
-                  : isDone
-                    ? 'border-emerald-200 bg-emerald-50/70 text-emerald-800'
-                    : 'border-slate-100 bg-slate-50 text-slate-500'
-              }`}
-            >
+            <div key={step.num} className="relative flex items-center gap-2.5">
               <span
-                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                className={`font-mono flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold transition ${
                   isCurrent
-                    ? 'bg-indigo-600 text-white'
+                    ? 'bg-zinc-900 text-white ring-4 ring-zinc-100'
                     : isDone
                       ? 'bg-emerald-600 text-white'
-                      : 'bg-white text-slate-500 border border-slate-200'
+                      : 'border border-zinc-300 bg-white text-zinc-400'
                 }`}
               >
-                {step.num}
+                {isDone ? <Check className="h-3 w-3" /> : step.num}
               </span>
-              <div className="min-w-0">
-                <Icon className="mb-0.5 h-3.5 w-3.5 opacity-80" />
-                <p className="truncate text-[11px] font-medium leading-tight">{step.label}</p>
-              </div>
+              <span
+                className={`truncate text-xs ${
+                  isCurrent
+                    ? 'font-semibold text-zinc-950'
+                    : isDone
+                      ? 'font-medium text-zinc-700'
+                      : 'text-zinc-400'
+                }`}
+              >
+                {step.label}
+              </span>
+              {idx < STEPS.length - 1 && (
+                <span className="hidden h-px flex-1 bg-zinc-200 lg:block" />
+              )}
             </div>
           );
         })}
