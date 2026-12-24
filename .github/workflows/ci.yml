@@ -50,7 +50,7 @@ jobs:
       - name: Verify live PostgreSQL schema & seed initialization
         env:
           DATABASE_URL: postgres://postgres:postgres@localhost:5432/mcp_hitl_test
-        run: npx tsx -e "import { createDbClient, initAndSeedDatabase } from './src/db.js'; const db = await createDbClient(); await initAndSeedDatabase(db); const r = await db.query('SELECT COUNT(*)::int AS cnt FROM policy_rules'); console.log('Postgres policies:', r.rows[0]); await db.close();"
+        run: node --input-type=module -e "import { createDbClient, initAndSeedDatabase } from './dist/db.js'; const db = await createDbClient(); await initAndSeedDatabase(db); const r = await db.query('SELECT COUNT(*)::int AS cnt FROM policy_rules'); console.log('Postgres policies:', r.rows[0]); await db.close();"
 
   frontend-build:
     name: Frontend (React + TypeScript + Vite)
