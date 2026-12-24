@@ -1,8 +1,8 @@
 {
   "mcpServers": {
     "hitl-security-gateway": {
-      "command": "<PATH_TO_REPO>/backend/.venv/Scripts/python.exe",
-      "args": ["-m", "app.mcp_server"],
+      "command": "npx",
+      "args": ["tsx", "src/mcpServer.ts"],
       "cwd": "<PATH_TO_REPO>/backend"
     }
   }

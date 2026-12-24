@@ -16,8 +16,8 @@ A production-grade **Model Context Protocol (MCP) Server & Security Control Plan
 
 ```mermaid
 flowchart LR
-    Host["AI Host (Claude / Cursor / Antigravity / Playground)"] <-->|MCP Protocol| Server["MCPServer (mcp v2 SDK)"]
-    Server --> Validate["Pydantic Schema + Canonical SHA-256 Hash"]
+    Host["AI Host (Claude / Cursor / Antigravity / Playground)"] <-->|MCP Protocol| Server["McpServer (@modelcontextprotocol/sdk)"]
+    Server --> Validate["Zod Schema + Canonical SHA-256 Hash"]
     Validate --> Policy["Risk Policy Engine (ALLOW / REQUIRE_APPROVAL / DENY)"]
     Policy -->|LOW Risk| Exec["Validated Tool Execution\n(GitHub / Database / Sandbox FS)"]
     Policy -->|HIGH / CRITICAL| Gate["Approval Service (TTL + Single-Use Gate)"]
@@ -28,17 +28,17 @@ flowchart LR
 
 ## 6-Step HITL Workflow
 1. **Model requests an action** via MCP `tools/call` (`stdio` or API/Playground).
-2. **Server validates arguments** with strict Pydantic schemas and computes a canonical `SHA-256` argument digest.
+2. **Server validates arguments** with strict Zod schemas and computes a canonical `SHA-256` argument digest.
 3. **Risk policy decides** (`ALLOW`, `REQUIRE_APPROVAL`, or `DENY`) using declarative rules plus built-in SQL mutation, path-traversal, and shell-guardrail inspectors.
 4. **Authenticated user approves or rejects** in the real-time WebSocket Reviewer Console (JWT-authenticated).
 5. **Server verifies approval** — checks single-use status, TTL expiration, HMAC-SHA256 signature, and exact argument hash match (blocking **TOCTOU** argument tampering) — before executing safely.
 6. **Result is recorded** in an immutable **SHA-256 hash-chained Audit Log** verifiable on demand.
 
 ## Tech Stack
-- **MCP & Backend**: Python 3.11, Official `mcp` SDK (`MCPServer`), FastAPI, WebSockets, Pydantic v2, SQLAlchemy 2, SQLite, PyJWT, Redis (sliding-window rate limiting)
+- **MCP & Backend**: Node.js 20, TypeScript, Official `@modelcontextprotocol/sdk` (`McpServer`), Express, `ws` (WebSockets), Zod, PostgreSQL (`pg` + `pg-mem` fallback), `jsonwebtoken`, `ioredis` (sliding-window rate limiting)
 - **Security Primitives**: Canonical JSON SHA-256 hashing, HMAC-SHA256 single-use approval tokens, JWT RBAC reviewer auth, Hash-chained Audit Log, Path-traversal & SQL mutation guards
 - **Frontend**: React 18, TypeScript, Vite, Tailwind CSS, Lucide Icons
-- **Testing & DevOps**: `pytest` unit + integration tests (TOCTOU defense, auth enforcement, MCP tool registration, audit-chain tamper detection), GitHub Actions CI, Docker Compose
+- **Testing & DevOps**: Vitest + Supertest integration suite (TOCTOU defense, auth enforcement, MCP tool registration, audit-chain tamper detection), GitHub Actions CI (`postgres:16`), Docker Compose
 
 ## Quick Start
 
@@ -49,24 +49,24 @@ flowchart LR
 Open `http://localhost:5173`. Demo Reviewer Sign-In: `security-lead` / `hitl-approve-2026`.
 
 ### Attach as a Real `stdio` MCP Server (Claude Desktop / Cursor / VS Code)
-Use the config in `backend/mcp_config.example.json` (`python -m app.mcp_server`).
+Use the config in `backend/mcp_config.example.json` (`npx tsx src/mcpServer.ts`).
 
 ### Run Tests
 ```powershell
 cd backend
-.\.venv\Scripts\python.exe -m pytest -v
+npm test
 ```
 
 ## Measured Benchmarks
-Reproducible via `cd backend && python -m benchmarks.run_benchmarks`:
+Reproducible via `cd backend && npm run benchmark`:
 
 | Benchmark | Result |
 | :--- | :--- |
-| Policy Evaluation + Canonical SHA-256 Hash (`n=500`) | **1.44 ms** mean / **3.88 ms** p95 |
-| Live WebSocket Fan-Out (`50` concurrent reviewer clients) | **108.76 ms** mean per 50-client broadcast |
-| SHA-256 Audit Chain Integrity Verification (`1,000+` entries) | **36.86 ms** (`valid=True`) |
+| Policy Evaluation + Canonical SHA-256 Hash (`n=500`) | **1.06 ms** mean / **2.71 ms** p95 |
+| Live WebSocket Fan-Out (`50` concurrent `ws` clients) | **50.34 ms** mean per 50-client broadcast |
+| SHA-256 Audit Chain Integrity Verification (`1,000+` entries) | **28.21 ms** (`valid=true`) |
 
-### Docker Compose (with Redis)
+### Docker Compose (with PostgreSQL + Redis)
 ```bash
 docker compose up --build
 ```

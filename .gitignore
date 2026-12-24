@@ -1,25 +1,16 @@
-# Python
-backend/.venv/
-**/__pycache__/
-*.py[cod]
-.pytest_cache/
-*.egg-info/
-
-# Local databases, sandbox runtime & env
-backend/data/
-backend/sandbox_workspace/
-*.db
-*.sqlite
-*.sqlite3
-.env
-.env.*
-!.env.example
-
-# Node / Frontend
+# Node / TypeScript
+backend/node_modules/
+backend/dist/
 frontend/node_modules/
 frontend/dist/
 frontend/.vite/
 *.tsbuildinfo
+
+# Local sandbox runtime & env
+backend/sandbox_workspace/
+.env
+.env.*
+!.env.example
 
 # OS / IDE
 .DS_Store

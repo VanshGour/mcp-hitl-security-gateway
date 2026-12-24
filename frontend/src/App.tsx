@@ -279,8 +279,8 @@ export function App() {
     {
       mcpServers: {
         'hitl-security-gateway': {
-          command: 'python',
-          args: ['-m', 'app.mcp_server'],
+          command: 'npx',
+          args: ['tsx', 'src/mcpServer.ts'],
           cwd: './backend',
         },
       },
@@ -315,7 +315,7 @@ export function App() {
               <div className="flex items-center gap-2">
                 <h1 className="text-base font-bold tracking-tight">MCP HITL Security Gateway</h1>
                 <span className="rounded-md bg-indigo-500/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-indigo-200">
-                  MCP SDK v2
+                  Node.js • MCP SDK
                 </span>
               </div>
               <p className="text-xs text-slate-400">
