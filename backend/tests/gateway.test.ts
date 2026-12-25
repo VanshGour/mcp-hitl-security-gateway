@@ -150,6 +150,28 @@ describe('MCP HITL Security Gateway (Node.js + TypeScript + PostgreSQL)', () => 
     });
     expect((await verifyAuditChain(emptyDb)).total_entries).toBe(1);
 
+    // 8. Enforce REJECT flow and single-use gate on already-decided requests
+    const rejSubmit = await request(app)
+      .post('/api/mcp/invoke')
+      .send({ tool_name: 'fs_delete_file', arguments: { path: 'incident_runbook.md' } });
+    expect(rejSubmit.status).toBe(200);
+    expect(rejSubmit.body.status).toBe('PENDING_APPROVAL');
+    const rejId = rejSubmit.body.approval_id as string;
+
+    const rejected = await request(app)
+      .post(`/api/approvals/${rejId}/decide`)
+      .set('Authorization', `Bearer ${jwtToken}`)
+      .send({ decision: 'REJECT', note: 'Keep runbook intact' });
+    expect(rejected.status).toBe(200);
+    expect(rejected.body.status).toBe('REJECTED');
+
+    const replayAfterReject = await request(app)
+      .post(`/api/approvals/${rejId}/decide`)
+      .set('Authorization', `Bearer ${jwtToken}`)
+      .send({ decision: 'APPROVE', note: 'Attempt replay' });
+    expect(replayAfterReject.status).toBe(400);
+    expect(String(replayAfterReject.body.detail)).toContain('single-use gate');
+
     await emptyDb.close();
     await db.close();
     fs.rmSync(sandbox, { recursive: true, force: true });
