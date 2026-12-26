@@ -55,6 +55,7 @@ const STATUS_BADGE: Record<string, string> = {
 
 export function App() {
   const [tab, setTab] = useState<TabId>('approvals');
+  const [refreshFailed, setRefreshFailed] = useState(false);
   const [metrics, setMetrics] = useState<GatewayMetrics | null>(null);
   const [approvals, setApprovals] = useState<ApprovalItem[]>([]);
   const [policies, setPolicies] = useState<PolicyRule[]>([]);
@@ -98,6 +99,7 @@ export function App() {
       api.listTools(),
       api.listScenarios(),
     ]);
+    setRefreshFailed(false);
     setMetrics(m);
     setApprovals(a);
     setPolicies(p);
@@ -107,7 +109,7 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    void refreshAll();
+    void refreshAll().catch(() => setRefreshFailed(true));
   }, [refreshAll]);
 
   useEffect(() => {
@@ -126,7 +128,7 @@ export function App() {
         } else if (msg.event === 'approval_updated') {
           setActiveStage(6);
         }
-        void refreshAll();
+        void refreshAll().catch(() => setRefreshFailed(true));
       } catch {
         // ignore
       }
@@ -286,15 +288,15 @@ export function App() {
   );
 
   const navTabs: { id: TabId; label: string; badge?: number }[] = [
-    { id: 'approvals', label: 'Approval Queue', badge: pendingApprovals.length },
-    { id: 'playground', label: 'MCP Client & Agent' },
-    { id: 'policies', label: 'Policy Engine' },
-    { id: 'audit', label: 'Audit Log (SHA-256)' },
-    { id: 'tools', label: 'Tool Schemas & Setup' },
+    { id: 'approvals', label: 'Approvals', badge: pendingApprovals.length },
+    { id: 'playground', label: 'Agent playground' },
+    { id: 'policies', label: 'Policies' },
+    { id: 'audit', label: 'Audit log' },
+    { id: 'tools', label: 'Tools & setup' },
   ];
 
   return (
-    <div className="min-h-screen bg-[#F9FAFB] text-zinc-900">
+    <div className="gateway min-h-screen bg-[#F9FAFB] text-zinc-900">
       {/* Crisp Light Precision Header */}
       <header className="border-b border-zinc-200 bg-white">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-3.5">
@@ -305,14 +307,11 @@ export function App() {
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-sm font-bold tracking-tight text-zinc-950">
-                  MCP HITL Security Gateway
+                  MCP Gateway
                 </h1>
-                <span className="font-mono rounded border border-zinc-200 bg-zinc-50 px-1.5 py-0.5 text-[10px] font-medium text-zinc-600">
-                  Node.js · PostgreSQL
-                </span>
               </div>
               <p className="text-[11px] text-zinc-500">
-                Policy Enforcement · Single-Use HMAC Approval Gate · SHA-256 Audit Chain
+                Human review console
               </p>
             </div>
           </div>
@@ -320,7 +319,7 @@ export function App() {
           <div className="flex items-center gap-2.5">
             <span className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-[11px] font-medium text-zinc-700">
               <span className={`h-1.5 w-1.5 rounded-full ${wsConnected ? 'bg-emerald-600' : 'bg-amber-500'}`} />
-              {wsConnected ? 'Live WS Push' : 'Reconnecting'}
+              {wsConnected ? 'Connected' : 'Live updates offline'}
             </span>
 
             {authToken ? (
@@ -343,7 +342,7 @@ export function App() {
                 className="inline-flex items-center gap-1.5 rounded-md bg-zinc-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-zinc-800"
               >
                 <Lock className="h-3.5 w-3.5" />
-                Reviewer Sign-In
+                Reviewer sign-in
               </button>
             )}
           </div>
@@ -354,7 +353,7 @@ export function App() {
             const active = tab === t.id;
             return (
               <button
-                key={t.id}
+                key={t.id} aria-current={active ? 'page' : undefined}
                 type="button"
                 onClick={() => setTab(t.id)}
                 className={`flex shrink-0 items-center gap-2 border-b-2 px-3 py-2.5 text-xs font-medium transition ${
@@ -376,46 +375,61 @@ export function App() {
       </header>
 
       <main className="mx-auto max-w-7xl space-y-4 p-5">
-        {/* Unified 5-Column KPI Strip */}
-        <div className="grid grid-cols-2 divide-y divide-zinc-200 rounded-lg border border-zinc-200 bg-white sm:grid-cols-3 lg:grid-cols-5 lg:divide-x lg:divide-y-0">
+        <div className="console-title">
+          <h2>{navTabs.find(item => item.id === tab)?.label}</h2>
+          {tab === 'approvals' && (
+            <button type="button" onClick={() => setTab('playground')}>
+              <Play size={14} /> Run a scenario
+            </button>
+          )}
+        </div>
+        {refreshFailed && (
+          <div role="alert" className="flex flex-wrap justify-between gap-3 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm">
+            {metrics ? 'Refresh failed. Showing the last available data.' : 'Gateway data unavailable. Check the server connection.'}
+            <button className="font-semibold underline" onClick={() => void refreshAll().catch(() => setRefreshFailed(true))}>Retry</button>
+          </div>
+        )}
+        <div className="metrics grid grid-cols-2 divide-y divide-zinc-200 rounded-lg border border-zinc-200 bg-white sm:grid-cols-3 lg:grid-cols-5 lg:divide-x lg:divide-y-0">
           <div className="px-4 py-3.5">
-            <p className="text-[11px] font-medium text-zinc-500">Pending Approvals</p>
+            <p className="text-[11px] font-medium text-zinc-500">Pending review</p>
             <p className="font-mono tabular-nums mt-1 text-xl font-semibold text-amber-700">
-              {metrics?.pending_approvals ?? 0}
+              {metrics?.pending_approvals ?? '—'}
             </p>
           </div>
           <div className="px-4 py-3.5">
-            <p className="text-[11px] font-medium text-zinc-500">Approved & Executed</p>
+            <p className="text-[11px] font-medium text-zinc-500">Executed</p>
             <p className="font-mono tabular-nums mt-1 text-xl font-semibold text-emerald-700">
-              {metrics?.approved_executions ?? 0}
+              {metrics?.approved_executions ?? '—'}
             </p>
           </div>
           <div className="px-4 py-3.5">
-            <p className="text-[11px] font-medium text-zinc-500">Rejected by Human</p>
+            <p className="text-[11px] font-medium text-zinc-500">Reviewer rejections</p>
             <p className="font-mono tabular-nums mt-1 text-xl font-semibold text-rose-700">
-              {metrics?.rejected_requests ?? 0}
+              {metrics?.rejected_requests ?? '—'}
             </p>
           </div>
           <div className="px-4 py-3.5">
-            <p className="text-[11px] font-medium text-zinc-500">Policy Hard-Blocked</p>
+            <p className="text-[11px] font-medium text-zinc-500">Policy blocks</p>
             <p className="font-mono tabular-nums mt-1 text-xl font-semibold text-red-700">
-              {metrics?.blocked_policy_violations ?? 0}
+              {metrics?.blocked_policy_violations ?? '—'}
             </p>
           </div>
           <div className="col-span-2 px-4 py-3.5 sm:col-span-1">
-            <p className="text-[11px] font-medium text-zinc-500">Audit Chain</p>
+            <p className="text-[11px] font-medium text-zinc-500">Audit integrity</p>
             <p className="mt-1.5 flex items-center gap-1.5 text-xs font-semibold text-zinc-900">
               <ShieldCheck
-                className={`h-4 w-4 ${metrics?.audit_chain_valid ? 'text-emerald-600' : 'text-red-600'}`}
+                className={`h-4 w-4 ${!metrics ? 'text-zinc-400' : metrics.audit_chain_valid ? 'text-emerald-600' : 'text-red-600'}`}
               />
               <span className="font-mono tabular-nums">
-                {metrics?.audit_chain_valid ? 'Verified' : 'Broken'} ({metrics?.total_audit_events ?? 0})
+                {!metrics ? 'Unknown' : metrics.audit_chain_valid ? 'Verified' : 'Broken'} ({metrics?.total_audit_events ?? '—'})
               </span>
             </p>
           </div>
         </div>
 
-        <WorkflowBanner activeStage={activeStage} pendingCount={pendingApprovals.length} />
+        {(tab === 'playground' || (tab === 'approvals' && pendingApprovals.length > 0)) && (
+          <WorkflowBanner activeStage={activeStage} pendingCount={pendingApprovals.length} />
+        )}
 
         {/* TAB 1: APPROVAL QUEUE */}
         {tab === 'approvals' && (
@@ -423,7 +437,7 @@ export function App() {
             {!authToken && (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50/70 px-4 py-2.5 text-xs text-amber-950">
                 <span>
-                  <strong>Reviewer Authentication Required:</strong> Sign in to cryptographically sign and approve or reject MCP tool requests.
+                  Sign in as a reviewer to approve or reject requests.
                 </span>
                 <button
                   type="button"
@@ -431,7 +445,7 @@ export function App() {
                   className="inline-flex items-center gap-1.5 rounded-md bg-zinc-900 px-3 py-1.5 text-[11px] font-medium text-white hover:bg-zinc-800"
                 >
                   <KeyRound className="h-3.5 w-3.5" />
-                  Quick Sign-In (security-lead)
+                  Demo sign-in
                 </button>
               </div>
             )}
@@ -439,23 +453,16 @@ export function App() {
             <section className="space-y-3">
               <div className="flex items-center justify-between">
                 <h2 className="text-xs font-semibold tracking-wider text-zinc-600 uppercase">
-                  Awaiting Human Sign-Off ({pendingApprovals.length})
+                  Pending requests {metrics && `(${pendingApprovals.length})`}
                 </h2>
-                <button
-                  type="button"
-                  onClick={() => setTab('playground')}
-                  className="text-xs font-medium text-zinc-700 underline decoration-zinc-300 underline-offset-4 hover:text-zinc-950"
-                >
-                  Trigger an Agent Action →
-                </button>
               </div>
 
               {pendingApprovals.length === 0 ? (
                 <div className="rounded-lg border border-dashed border-zinc-300 bg-white p-8 text-center">
                   <ShieldCheck className="mx-auto mb-2 h-7 w-7 text-emerald-600" />
-                  <p className="text-sm font-medium text-zinc-800">No sensitive actions pending approval</p>
+                  <p className="text-sm font-medium text-zinc-800">{metrics ? 'No requests awaiting review' : refreshFailed ? 'Queue unavailable' : 'Loading requests…'}</p>
                   <p className="mt-1 text-xs text-zinc-500">
-                    Run a scenario in <strong>MCP Client & Agent</strong> (e.g. Database Maintenance or GitHub PR Merge) to test the HITL gate.
+                    {metrics && 'Requests that need your approval will appear here.'}
                   </p>
                 </div>
               ) : (
@@ -954,3 +961,4 @@ export function App() {
 }
 
 export default App;
+
