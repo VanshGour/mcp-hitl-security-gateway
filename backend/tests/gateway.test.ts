@@ -176,4 +176,38 @@ describe('MCP HITL Security Gateway (Node.js + TypeScript + PostgreSQL)', () => 
     await db.close();
     fs.rmSync(sandbox, { recursive: true, force: true });
   });
+
+  it('differentiates SQL mutation vs critical DDL risk tiers and defaults unknown tools safely', async () => {
+    const sandbox = fs.mkdtempSync(path.join(os.tmpdir(), 'hitl-policy-'));
+    const db = await createDbClient('');
+    await initAndSeedDatabase(db, sandbox);
+
+    const scopedDelete = await evaluatePolicy(
+      db,
+      'db_execute_sql',
+      { query: 'DELETE FROM users WHERE id = 5' },
+      sandbox,
+    );
+    expect(scopedDelete.action).toBe('REQUIRE_APPROVAL');
+    expect(scopedDelete.risk_level).toBe('HIGH');
+    expect(scopedDelete.matched_rule).toBe('builtin:sql-mutation-guard');
+
+    const unscopedDelete = await evaluatePolicy(
+      db,
+      'db_execute_sql',
+      { query: 'DELETE FROM users;' },
+      sandbox,
+    );
+    expect(unscopedDelete.action).toBe('REQUIRE_APPROVAL');
+    expect(unscopedDelete.risk_level).toBe('CRITICAL');
+    expect(unscopedDelete.matched_rule).toBe('builtin:sql-destructive-guard');
+
+    const unknownTool = await evaluatePolicy(db, 'custom_unregistered_tool', {}, sandbox);
+    expect(unknownTool.action).toBe('REQUIRE_APPROVAL');
+    expect(unknownTool.risk_level).toBe('HIGH');
+    expect(unknownTool.matched_rule).toBe('builtin:fail-safe-default');
+
+    await db.close();
+    fs.rmSync(sandbox, { recursive: true, force: true });
+  });
 });
