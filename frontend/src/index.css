@@ -15,3 +15,83 @@
     font-variant-numeric: tabular-nums;
   }
 }
+
+
+.gateway {
+  --navy: #101e31;
+  --accent: #1857bb;
+  --rule: #d9e0e9;
+  background: #f3f6fa;
+  color: #18283c;
+  overflow-wrap: anywhere;
+}
+.gateway header { background: var(--navy); border: none; }
+.gateway header > div:first-child { padding-block: 20px; }
+.gateway header h1 { color: white; font-size: 19px; }
+.gateway header p { color: #b0c1d6; font-size: 12px; }
+.gateway header .bg-zinc-950 {
+  background: #223c5d;
+  color: #96caff;
+  width: 40px;
+  height: 40px;
+}
+.gateway header .bg-zinc-950 svg { width: 23px; height: 23px; }
+.gateway header > div:first-child > div:last-child { flex-wrap: wrap; }
+.gateway header .bg-zinc-50 {
+  background: transparent;
+  border-color: #405169;
+  color: #e0ebfa;
+}
+.gateway header button.bg-zinc-900 { background: #e1ecfc; color: #11223a; }
+.gateway header > div:last-child { border-color: #304157; }
+.gateway header > div:last-child button {
+  color: #b0c1d6;
+  font-size: 13px;
+  padding-block: 14px;
+}
+.gateway header > div:last-child button:hover,
+.gateway header button[aria-current] { color: white; border-color: #79bcff; }
+.gateway main { padding-block: 28px; }
+.console-title {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 22px;
+}
+.console-title h2 { font-size: 26px; font-weight: 700; letter-spacing: -.04em; }
+.console-title button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--accent);
+  color: white;
+  padding: 10px 15px;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 6px;
+}
+.console-title button:hover { background: #103f8c; }
+.gateway main .rounded-lg.bg-white {
+  border-color: var(--rule);
+  box-shadow: 0 2px 4px #17293b06;
+}
+.gateway .metrics > div { padding: 18px; min-width: 0; border-color: var(--rule); }
+.metrics p:first-child { font-size: 12px; color: #52647a; }
+.metrics .text-xl { font-size: 26px; letter-spacing: -.04em; }
+.metrics > div:last-child p:last-child { font-size: 14px; margin-top: 10px; }
+.gateway main .text-xs { font-size: 13px; line-height: 1.5; }
+.gateway main .text-sm { font-size: 15px; }
+.gateway section > div:first-child { flex-wrap: wrap; gap: 10px; }
+.gateway section .border-dashed { border-style: solid; padding-block: 42px; }
+.gateway section .border-dashed > svg { color: #486b94; }
+.gateway button:not(:disabled) { cursor: pointer; }
+.gateway :focus-visible { outline: 3px solid #499aff; outline-offset: 3px; }
+@media (max-width: 639px) {
+  .gateway main { padding: 18px 14px; }
+  .gateway main .grid > *, .gateway main .flex > div { min-width: 0; }
+  .gateway main pre { max-width: 100%; overflow-x: auto; }
+  .gateway .metrics > div { padding: 14px; }
+  .console-title h2 { font-size: 22px; }
+}
