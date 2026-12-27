@@ -46,7 +46,7 @@ flowchart LR
 ```powershell
 .\start.ps1
 ```
-Open `http://localhost:5173`. Demo Reviewer Sign-In: `security-lead` / `hitl-approve-2026`.
+Open `http://localhost:5173`. Select **Demo sign-in** on the **Approvals** tab or use these demo reviewer credentials: `security-lead` / `hitl-approve-2026`.
 
 ### Attach as a Real `stdio` MCP Server (Claude Desktop / Cursor / VS Code)
 Use the config in `backend/mcp_config.example.json` (`npx tsx src/mcpServer.ts`).
