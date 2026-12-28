@@ -52,8 +52,11 @@ Open `http://localhost:5173`. Select **Demo sign-in** on the **Approvals** tab o
 Use the config in `backend/mcp_config.example.json` (`npx tsx src/mcpServer.ts`).
 
 ### Run Tests
+Use Node.js 20 (the version used in CI). From the repository root, install the backend dependencies before the first test run.
+
 ```powershell
 cd backend
+npm install
 npm test
 ```
 
