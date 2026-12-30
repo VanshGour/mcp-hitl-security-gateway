@@ -60,6 +60,9 @@ npm install
 npm test
 ```
 
+### Verify the Frontend Build
+From `frontend/`, run `npm install` followed by `npm run build` to check TypeScript and produce the production bundle.
+
 ## Measured Benchmarks
 Reproducible via `cd backend && npm run benchmark`:
 
