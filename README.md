@@ -32,7 +32,7 @@ flowchart LR
 3. **Risk policy decides** (`ALLOW`, `REQUIRE_APPROVAL`, or `DENY`) using declarative rules plus built-in SQL mutation, path-traversal, and shell-guardrail inspectors.
 4. **Authenticated user approves or rejects** in the real-time WebSocket Reviewer Console (JWT-authenticated).
 5. **Server verifies approval** — checks single-use status, TTL expiration, HMAC-SHA256 signature, and exact argument hash match (blocking **TOCTOU** argument tampering) — before executing safely.
-6. **Result is recorded** in an immutable **SHA-256 hash-chained Audit Log** verifiable on demand.
+6. **Result is recorded** in a **tamper-evident SHA-256 hash-chained Audit Log** verifiable on demand.
 
 ## Tech Stack
 - **MCP & Backend**: Node.js 20, TypeScript, Official `@modelcontextprotocol/sdk` (`McpServer`), Express, `ws` (WebSockets), Zod, PostgreSQL (`pg` + `pg-mem` fallback), `jsonwebtoken`, `ioredis` (sliding-window rate limiting)
