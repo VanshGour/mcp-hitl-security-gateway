@@ -51,6 +51,11 @@ Open `http://localhost:5173`. Select **Demo sign-in** on the **Approvals** tab o
 ### Attach as a Real `stdio` MCP Server (Claude Desktop / Cursor / VS Code)
 Use the config in `backend/mcp_config.example.json` (`npx tsx src/mcpServer.ts`).
 
+### Try the Demo Workflow
+1. Open **Approvals**, sign in as the demo reviewer, and select **Run a scenario**.
+2. Choose a sample scenario in **Agent playground**. Review any pending request and its arguments before approving or rejecting it.
+3. Open **Audit log** and select **Verify Hash Chain Integrity** to inspect the verification result.
+
 ### Run Tests
 Use Node.js 20 (the version used in CI). From the repository root, install the backend dependencies before the first test run.
 
